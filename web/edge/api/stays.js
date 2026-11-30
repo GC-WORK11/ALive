@@ -50,9 +50,10 @@ module.exports = async (req, res) => {
       return send(res, 200, { error: 'no_lodging_rows', mode: 'live-lite', stays: [] }, 300);
     }
 
-    // one batched hourly air call at every property
-    const lats = places.map((p) => p.lat.toFixed(4)).join(',');
-    const lons = places.map((p) => p.lon.toFixed(4)).join(',');
+    // one batched hourly air call — the anchor FIRST, then every property,
+    // so anchor_pm is the field at the anchor itself, not at some hotel.
+    const lats = [lat.toFixed(4), ...places.map((p) => p.lat.toFixed(4))].join(',');
+    const lons = [lon.toFixed(4), ...places.map((p) => p.lon.toFixed(4))].join(',');
     const airUrl = `${OM_AIR}?latitude=${lats}&longitude=${lons}` +
       '&current=pm2_5&hourly=pm2_5&forecast_days=2&timezone=Asia%2FKolkata';
     const air = await fetch(airUrl, {
@@ -64,18 +65,20 @@ module.exports = async (req, res) => {
       return send(res, 502, { error: 'upstream', detail: 'air field unavailable', mode: 'live-lite' }, 60);
     }
 
-    // tonight's window: 21:00 today to 07:00 tomorrow, IST wall-clock hours in the hourly series
+    // scoring window: the next 24 forecast hours from now — the app's own
+    // words are "the next-24 h air at this address", so that is what the
+    // server scores.
     const times = arr[0].hourly.time || [];
+    const istNow = new Date(Date.now() + 5.5 * 3600e3);
+    const nowH = istNow.getUTCHours();
+    const day0 = +times[0].slice(8, 10);
+    let first = times.findIndex((t) => +t.slice(8, 10) === day0 && +t.slice(11, 13) >= nowH);
+    if (first < 0) first = 0;
     const winIdx = [];
-    for (let i = 0; i < times.length; i++) {
-      const hh = +times[i].slice(11, 13);
-      const day = +times[i].slice(8, 10);
-      const day0 = +times[0].slice(8, 10);
-      if ((day === day0 && hh >= 21) || (day !== day0 && hh < 7)) winIdx.push(i);
-    }
+    for (let i = first; i < Math.min(first + 24, times.length); i++) winIdx.push(i);
     const anchor = { lat, lon };
     const rows = places.map((p, i) => {
-      const a = arr[i] || arr[0];
+      const a = arr[i + 1] || arr[0];
       const cur = a.current && a.current.pm2_5 != null ? +a.current.pm2_5.toFixed(1) : null;
       const series = (a.hourly && a.hourly.pm2_5) || [];
       const win = winIdx.map((x) => series[x]).filter((v) => v != null);
@@ -89,23 +92,33 @@ module.exports = async (req, res) => {
         pm25_now: cur,
         window_mean_ug: wmean,
         n_hours: win.length,
-        scored_on: win.length ? 'tonight 9pm–7am' : null,
-        sparse: win.length < 6 || null,
+        scored_on: win.length >= 12 ? '24h' : win.length ? 'now' : 'unrated',
+        sparse: win.length < 12 || null,
         nearest_station_km: null,
       };
     });
     rows.sort((x, y) => (x.window_mean_ug || 9e3) - (y.window_mean_ug || 9e3));
-    const best = rows.find((r) => r.window_mean_ug != null);
+    // cleaner_by_ug compares LIVE reads — the anchor's current against each
+    // stay's current — exactly what the app's detail sheet says it is.
     const anchorCur = arr[0].current && arr[0].current.pm2_5 != null ? +arr[0].current.pm2_5.toFixed(1) : null;
-    if (best && anchorCur != null) best.cleaner_by_ug = +(anchorCur - best.window_mean_ug).toFixed(1);
+    if (anchorCur != null) {
+      for (const r of rows) {
+        if (r.pm25_now != null) r.cleaner_by_ug = +(anchorCur - r.pm25_now).toFixed(1);
+      }
+    }
 
     send(res, 200, {
       ts: Date.now() / 1000,
       mode: 'live-lite',
       source: 'osm-nominatim lodging + open-meteo/cams hourly',
-      note: 'real hotels near the anchor scored by the model field in tonight’s sleep window — no station calibration in live-lite',
+      note: 'real hotels near the anchor scored by the model field over the next 24 forecast hours — no station calibration in live-lite',
       anchor_pm: anchorCur,
       scored_h: winIdx.length,
+      // honest in live-lite: there is no monitor calibration anywhere, so the
+      // whole read is thin in the station sense — said once at the top level,
+      // not spammed per row.
+      sparse: true,
+      nearest_station_km: null,
       field_age_s: arr[0].current && arr[0].current.time ? ageSecondsIst(arr[0].current.time) : null,
       stays: rows,
       generated_at: new Date().toISOString(),
