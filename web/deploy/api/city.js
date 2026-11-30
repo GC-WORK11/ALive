@@ -44,6 +44,7 @@ module.exports = async (req, res) => {
         samples: vals.length,
         station_readings: 0,
         age_s: age,
+        refresh_ttl_s: 900,
         wind,
         kriging: 'none — coarse model grid, honestly labeled',
       },
