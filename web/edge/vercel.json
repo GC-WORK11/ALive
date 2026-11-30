@@ -9,6 +9,14 @@
   ],
   "rewrites": [
     {
+      "source": "/v2/playtime",
+      "destination": "/api/playtime"
+    },
+    {
+      "source": "/v2/stays",
+      "destination": "/api/stays"
+    },
+    {
       "source": "/v2/plan",
       "destination": "/api/plan"
     },
