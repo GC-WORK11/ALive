@@ -1,20 +1,20 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "redirects": [
-    {
-      "source": "/",
-      "destination": "/app/",
-      "permanent": false
-    }
-  ],
   "rewrites": [
+    {
+      "source": "/v2/stays",
+      "destination": "/api/stays"
+    },
     {
       "source": "/v2/playtime",
       "destination": "/api/playtime"
     },
     {
-      "source": "/v2/stays",
-      "destination": "/api/stays"
+      "source": "/v2/aqi",
+      "destination": "/api/aqi"
+    },
+    {
+      "source": "/v2/grid",
+      "destination": "/api/grid"
     },
     {
       "source": "/v2/plan",
@@ -27,14 +27,6 @@
     {
       "source": "/v2/city",
       "destination": "/api/city"
-    },
-    {
-      "source": "/aqi",
-      "destination": "/api/aqi"
-    },
-    {
-      "source": "/grid",
-      "destination": "/api/grid"
     },
     {
       "source": "/v2/today",
@@ -51,6 +43,14 @@
     {
       "source": "/v2/reverse",
       "destination": "/api/reverse"
+    }
+  ],
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/app/",
+      "permanent": false
     }
   ]
 }
