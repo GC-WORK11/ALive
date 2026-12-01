@@ -397,21 +397,31 @@
         return clamp(cum[bi] / Dg, 0, 1);
       }
       function geoNote(t) { const n = root.querySelector('#navgeo'); if (n) n.textContent = t; }
+      let geoLive = false;
       function startRide() {
         if (cur.playing || cur.done) return;
         cur.playing = true;
         cur.last = 0;
+        /* the compressed clock is the preview's heartbeat — nothing else ever
+           starts it. when a real location fix arrives, the clock stops and the
+           ride becomes honestly live: the dot moves only when you move. */
+        if (!cur.raf) cur.raf = requestAnimationFrame(frame);
         if (navigator.geolocation && navigator.geolocation.watchPosition) {
           geoNote('asking your location once — then the dot is you');
           geoWatch = navigator.geolocation.watchPosition(
             (p) => {
+              if (!geoLive) {
+                geoLive = true;
+                if (cur.raf) { cancelAnimationFrame(cur.raf); cur.raf = 0; }
+              }
               const f = fracAt(p.coords.latitude, p.coords.longitude);
+              cur.el = f * simDur;
               cur.f = f; paint(f); geoNote('live — the dot is you; it moves when you move');
               if (f >= 0.998) arrive();
             },
-            () => geoNote("location refused — the ride stays put; it can't fake you"),
+            () => geoNote('no location — the compressed preview plays instead'),
             { enableHighAccuracy: true, maximumAge: 1500, timeout: 12000 });
-        } else geoNote("no location on this device — the ride stays put; it can't fake you");
+        } else geoNote('no location on this device — the compressed preview plays instead');
       }
       function pause() {
         cur.playing = false;
