@@ -18,13 +18,11 @@
     S.get('/v2/search?' + qs({ q, lat, lon, limit: 10 })).then(j);
   api.reverse = (lat, lon) => S.get('/v2/reverse?' + qs({ lat, lon })).then(j);
   api.plan = (body) => S.post('/v2/plan', body).then(j);
-  api.strip = (body) => S.post('/v2/strip', body).then(j);
   api.stays = (lat, lon) => S.get('/v2/stays?' + qs({ lat, lon })).then(j);
   api.playtime = (lat, lon) => S.get('/v2/playtime?' + qs({ lat, lon })).then(j);
   api.moves = () => S.cached('/v2/city/moves', 300000, 20000).then(j);
   api.today = () => S.cached('/v2/today', 300000, 20000).then(j);
   api.districts = () => S.cached('/v2/districts', 600000, 30000).then(j);
-  api.archive = () => S.cached('/v2/archive', 900000, 60000).then(j);
 
   /* CPCB pm2.5 band index 0-5 → css var + label. Single source of truth. */
   const BANDS = [
