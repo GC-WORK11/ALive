@@ -20,7 +20,7 @@ extraction box via the Wikidata Query Service `wikibase:box` geo index:
     }
 
 Rows are grouped per item (the OPTIONALs cross-multiply), then emitted as
-server/data/corpus/aux/wikidata.jsonl in the same schema build_corpus.py
+server/data/corpus/auxiliary/wikidata.jsonl in the same schema build_corpus.py
 produces ({id, display, aliases[], category, lat, lon, popularity}) plus
 provenance fields:
     source   : "wikidata"
@@ -53,7 +53,7 @@ import urllib.request
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CORPUS_DIR = os.path.join(REPO, "server", "data", "corpus")
-OUT_PATH = os.path.join(CORPUS_DIR, "aux", "wikidata.jsonl")
+OUT_PATH = os.path.join(CORPUS_DIR, "auxiliary", "wikidata.jsonl")
 
 SPARQL_ENDPOINT = "https://query.wikidata.org/sparql"
 USER_AGENT = "alive-corpus/1.0 (Alive Delhi-NCR gazetteer build; scripts/fetch_wikidata.py)"

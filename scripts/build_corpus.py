@@ -27,7 +27,7 @@ Pipeline:
          sliced to the extraction box; alternatenames -> aliases;
          population -> popularity)
        - Wikidata JSONL written by scripts/fetch_wikidata.py
-         (server/data/corpus/aux/*.jsonl -- provenance per row)
+         (server/data/corpus/auxiliary/*.jsonl -- provenance per row)
      Dedupe key is normalized display + ~75 m cell; on collision the
      richer row wins and `sources`/`aliases` are unioned.
   4. Generate `synthetic:true` rows ONLY for sector/block designators that
@@ -87,7 +87,7 @@ OUT_REPORT = os.path.join(REPO, "docs", "plan", "corpus-report.md")
 
 # Auxiliary merge inputs.  aux/*.jsonl rows share the entry schema plus
 # provenance (written by scripts/fetch_wikidata.py and friends).
-AUX_DIR = os.path.join(CORPUS_DIR, "aux")
+AUX_DIR = os.path.join(CORPUS_DIR, "auxiliary")
 
 # GeoNames all-India dump; sliced to EXTRACT_BBOX at merge time.
 GEONAMES_URL = "https://download.geonames.org/export/dump/IN.zip"
