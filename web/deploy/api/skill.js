@@ -102,7 +102,10 @@ module.exports = async (req, res) => {
       const t0 = Date.parse(row.issued_at);
       if (!isFinite(t0)) continue;
       for (const h of row.hours || []) {
-        const th = Date.parse(h.t);
+        /* archive hours are IST wall-times without an offset suffix (the
+           upstream answers in Asia/Kolkata) — pin the zone or every horizon
+           inflates by 5.5 h and the buckets lie */
+        const th = Date.parse(/[+-]\d\d:?\d\d$|Z$/.test(h.t) ? h.t : h.t + '+05:30');
         if (!isFinite(th) || h.pm25 == null) continue;
         const horizonH = (th - t0) / 3600e3;
         if (horizonH < 0.5) continue; // not a forecast of the future
