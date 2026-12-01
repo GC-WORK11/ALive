@@ -40,6 +40,29 @@
     return s.length * 5.4;
   }
 
+  /* the product's own grade of its forecast, cached half an hour — the same
+     honesty the landing film carries, here where the prediction lives. */
+  let skillCache = null;
+  async function ownGrade() {
+    if (skillCache && Date.now() - skillCache.at < 1800e3) return skillCache.g;
+    let g = null;
+    try {
+      const sk = await SIM.api.get('/v2/skill', 8000);
+      if (sk && Array.isArray(sk.horizons)) {
+        /* the longest matured horizon with enough pairs to mean something —
+           exactly labelled; short horizons are structurally circular, so the
+           label always carries its horizon */
+        const mature = sk.horizons.filter((x) => fin(x.mae_ug) && x.n >= 3 && x.h != null);
+        if (mature.length) {
+          const best = mature[mature.length - 1];
+          g = { h: best.h, mae: best.mae_ug, n: best.n };
+        }
+      }
+    } catch (e) { /* absence is honest: no line */ }
+    skillCache = { at: Date.now(), g };
+    return g;
+  }
+
   function anchorOf(params) {
     const o = SIM.ORIGIN;
     const lat = fin(+params.lat) ? +params.lat : o.lat;
@@ -282,6 +305,7 @@
 
       async function load() {
         const t0 = Date.now();
+        gradeP = ownGrade();
         const d = await SIM.api.get(`/v2/playtime?lat=${A.lat.toFixed(5)}&lon=${A.lon.toFixed(5)}`, 15000);
         if (dead) return;
         if (d && d.error && !(d.hours || []).length) {
@@ -310,6 +334,7 @@
         timer = setTimeout(load, Math.min(30000, 3000 * Math.pow(2, tries - 1)));
       }
 
+      let gradeP = Promise.resolve(null);
       function render(H, d, from, fetchedAt) {
         src = from;
         clearInterval(ageT);
@@ -366,8 +391,17 @@ ${verdict ? `<p class="hrs-verdict">${esc(verdict)}</p>` : ''}
 </section>
 <div class="hrs-lines">${worstLine}${avgLine}</div>
 ${decisions.length ? `<div class="hrs-decs">${decisions.map((x) => `<div class="hrs-dec"><span class="hrs-dec-k">${esc(x.label)}</span><span class="hrs-dec-v">${esc(x.line)}</span></div>`).join('')}</div>` : ''}
-${foot ? `<p class="hrs-foot">${foot}</p>` : ''}`;
+<p class="hrs-foot">${foot}<span class="hrs-grade"></span></p>`;
 
+        const gradeEl = body.querySelector('.hrs-grade');
+        if (gradeEl) {
+          gradeP.then((g) => {
+            if (dead || !g) { if (gradeEl.parentNode) gradeEl.remove(); return; }
+            const alone = !gradeEl.parentElement.textContent.trim();
+            gradeEl.textContent = `${alone ? '' : ' · '}own grade ±${Math.round(g.mae * 10) / 10} µg at +${g.h}h`;
+            gradeEl.title = 'we grade this forecast ourselves against the upstream model\'s analysis — short horizons are structurally near-zero; the longer the horizon here, the more the grade means';
+          });
+        }
         const ageEl = body.querySelector('.hrs-age');
         if (ageEl) {
           const paint = () => { ageEl.textContent = `field read ${SIM.fmt.ago(age0 + (Date.now() - fetchedAt) / 1000)} ago`; };
