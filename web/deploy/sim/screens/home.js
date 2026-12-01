@@ -34,6 +34,7 @@
     hi: 'high confidence — many stations near here',
     med: 'medium confidence — some stations near here',
     lo: 'low confidence — no stations near here',
+    model: 'modelled field — no station calibration in this mode',
   };
   /** seconds since a server payload's field was built, ticking with the device clock */
   core.ageOf = (fieldAgeS, generatedAt) => {
