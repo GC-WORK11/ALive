@@ -35,7 +35,11 @@ module.exports = async (req, res) => {
     const nom = await fetch(nomUrl, {
       headers: { 'user-agent': 'alive-live-lite (delhi-is-alive.vercel.app)' },
       signal: AbortSignal.timeout(9000),
-    }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+    }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (nom === null) {
+      // upstream failed — never let a failure read as "nothing here"
+      return send(res, 502, { error: 'upstream', detail: 'lodging search unavailable', mode: 'live-lite' }, 60);
+    }
     const places = (Array.isArray(nom) ? nom : [])
       .filter((p) => isFinite(+p.lat) && isFinite(+p.lon))
       .slice(0, 12)
