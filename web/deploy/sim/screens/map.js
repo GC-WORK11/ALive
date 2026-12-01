@@ -439,8 +439,9 @@
         S.api.get(`/v2/why?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`).then((w) => {
           if (!alive || seq !== readSeq) return;
           const p = cbody.querySelector('.mp-why'), wa = cbody.querySelector('.mp-wa');
-          if (w && w.line) {
-            p.textContent = w.line;
+          const whyLine = w && (w.line || w.cause_note);
+          if (whyLine) {
+            p.textContent = whyLine;
             if (w.story_age_s != null && wa) wa.textContent = ` · drivers read ${S.fmt.ago(w.story_age_s)} ago`;
           } else {
             p.textContent = "can't reach the why-read right now";
