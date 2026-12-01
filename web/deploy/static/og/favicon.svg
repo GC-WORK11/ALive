@@ -1,5 +1,8 @@
-The page could not be found
-
-NOT_FOUND
-
-pdx1::gxlhx-1796040872293-1021b3bbe03f
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Alive — the mote: one grain of the city's air, centred on the paper
+       it is counted on. cream paper, ink grain, nothing else. -->
+  <rect width="64" height="64" rx="14" fill="#f4efe7"/>
+  <circle cx="32" cy="32" r="12" fill="#1c1913"/>
+  <circle cx="46" cy="20" r="2.4" fill="#1c1913" opacity=".28"/>
+  <circle cx="18" cy="44" r="1.7" fill="#1c1913" opacity=".18"/>
+</svg>

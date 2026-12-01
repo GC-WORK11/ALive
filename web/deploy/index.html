@@ -913,7 +913,7 @@ regX($('#xTicks'),4,.85);
 regX($('#xWin'),4,.95);
 /* drifting particulate — thick at the first beat, clearing beat by beat
    to nothing at the last */
-fetch('/static/film/particles.svg').then(r=>r.ok?r.text():'').then(t=>{
+fetch('/film/particles.svg').then(r=>r.ok?r.text():'').then(t=>{
   if(!t)return;
   const sv=new DOMParser().parseFromString(t,'image/svg+xml').querySelector('svg');
   if(!sv)return;
