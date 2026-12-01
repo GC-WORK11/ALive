@@ -44,6 +44,10 @@
     {
       "source": "/v2/reverse",
       "destination": "/api/reverse"
+    },
+    {
+      "source": "/v2/skill",
+      "destination": "/api/skill"
     }
   ]
 }
