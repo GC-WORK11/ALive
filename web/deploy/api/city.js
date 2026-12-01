@@ -1,13 +1,14 @@
 /* /v2/city — live-lite city overview.
    Samples a 5x5 lattice over NCR in one keyless upstream call, real timestamps. */
-const { gridPoints, airBatch, wxPoint, send, ageSecondsIst } = require('./_om');
+const { gridPoints, airBatch, airPoint, wxPoint, send, ageSecondsIst } = require('./_om');
 
 module.exports = async (req, res) => {
   try {
     const pts = gridPoints(5, 5);
-    const [batch, wx] = await Promise.all([
+    const [batch, wx, cp] = await Promise.all([
       airBatch(pts).catch(() => null),
       wxPoint(28.6139, 77.209).catch(() => null),
+      airPoint(28.6139, 77.209).catch(() => null),
     ]);
     if (!batch || !batch.length || !batch[0].current) {
       return send(res, 502, { error: 'upstream', detail: 'air quality upstream unavailable', mode: 'live-lite' }, 60);
@@ -26,6 +27,31 @@ module.exports = async (req, res) => {
       from_deg: w && w.wind_direction_10m != null ? +w.wind_direction_10m : null,
       factor: null,
     };
+    /* next_hours — the film's lightest-hour beat reads these. hourly forecast
+       at the connaught place centroid, h = whole hours ahead of the current
+       IST hour (0 = this hour). null entries dropped, never invented. */
+    let nextHours = [];
+    if (cp && cp.hourly && Array.isArray(cp.hourly.time) && Array.isArray(cp.hourly.pm2_5)) {
+      const times = cp.hourly.time, valsH = cp.hourly.pm2_5;
+      const istNow = new Date(Date.now() + 5.5 * 3600e3);
+      const nowKey = istNow.toISOString().slice(0, 13); // UTC hour of the IST wall clock — matches upstream labels
+      let startIdx = times.findIndex((t) => t.slice(0, 13) === nowKey);
+      if (startIdx < 0) {
+        // fall back: first hour at or after now in wall-time compare
+        const nowStr = istNow.toISOString().slice(0, 16);
+        startIdx = times.findIndex((t) => t >= nowStr);
+      }
+      if (startIdx >= 0) {
+        for (let i = startIdx; i < Math.min(startIdx + 24, times.length); i++) {
+          if (valsH[i] == null) continue;
+          nextHours.push({
+            h: i - startIdx,
+            pm25: +(+valsH[i]).toFixed(1),
+            start: times[i],
+          });
+        }
+      }
+    }
     const above15 = Math.round((vals.filter((v) => v > 15).length / vals.length) * 100);
     const above60 = Math.round((vals.filter((v) => v > 60).length / vals.length) * 100);
     send(res, 200, {
@@ -50,6 +76,7 @@ module.exports = async (req, res) => {
       },
       field_age_s: age,
       wind,
+      next_hours: nextHours,
       sources: {
         model: { up: true, source: 'open-meteo/cams' },
         stations: { up: false, count: 0 },
