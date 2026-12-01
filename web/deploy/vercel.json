@@ -52,7 +52,7 @@
   ],
   "crons": [
     {
-      "path": "/api/skill-archive",
+      "path": "/api/skill?archive=1",
       "schedule": "37 4 * * *"
     }
   ]

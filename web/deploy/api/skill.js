@@ -43,8 +43,56 @@ async function readRealized() {
   return out;
 }
 
+const ARCHIVE_REPO = 'GC-WORK11/ALive';
+const ARCHIVE_PATH = 'server/data/forecast-archive.jsonl';
+
+/* the archiving half lives here too — hobby plan caps functions at 12.
+   GET /api/skill?archive=1 captures the current as-issued forecast into
+   the public archive; the cron and any supplemental trigger use it. */
+async function captureIssue(res) {
+  const tok = process.env.ALIVE_ARCHIVE_GH_TOKEN;
+  if (!tok) return res.status(500).json({ error: 'no archive token configured', mode: 'live-lite' });
+  const url = `${OM_AIR}?latitude=${LAT}&longitude=${LON}` +
+    '&hourly=pm2_5&forecast_days=3&timezone=Asia%2FKolkata';
+  const r = await fetch(url, { headers: { 'user-agent': 'alive-skill-archive' } });
+  if (!r.ok) return res.status(502).json({ error: 'upstream', detail: 'open-meteo ' + r.status });
+  const j = await r.json();
+  const hours = (j.hourly && j.hourly.time || []).map((t, i) => ({
+    t, pm25: j.hourly.pm2_5[i] == null ? null : +j.hourly.pm2_5[i],
+  })).filter((h) => h.pm25 != null);
+  if (!hours.length) return res.status(502).json({ error: 'upstream', detail: 'no hourly values' });
+  const row = JSON.stringify({ issued_at: new Date().toISOString(), lat: LAT, lon: LON, hours }) + '\n';
+  const gh = { Authorization: 'Bearer ' + tok, 'user-agent': 'alive-skill-archive', accept: 'application/vnd.github+json' };
+  const cur = await fetch(`https://api.github.com/repos/${ARCHIVE_REPO}/contents/${ARCHIVE_PATH}`, { headers: gh });
+  let sha, existing = '';
+  if (cur.ok) {
+    const cj = await cur.json();
+    sha = cj.sha;
+    existing = Buffer.from(cj.content || '', 'base64').toString('utf8');
+  }
+  const cutoff = Date.now() - 21 * 86400e3;
+  const kept = existing.split('\n').filter((line) => {
+    if (!line.trim()) return false;
+    try { return Date.parse(JSON.parse(line).issued_at) > cutoff; } catch (e) { return false; }
+  }).join('\n');
+  const body = {
+    message: 'forecast archive: ' + new Date().toISOString().slice(0, 16) + ' issue',
+    content: Buffer.from((kept ? kept + '\n' : '') + row, 'utf8').toString('base64'),
+    branch: 'main',
+  };
+  if (sha) body.sha = sha;
+  const put = await fetch(`https://api.github.com/repos/${ARCHIVE_REPO}/contents/${ARCHIVE_PATH}`, {
+    method: 'PUT', headers: gh, body: JSON.stringify(body),
+  });
+  if (!put.ok) return res.status(502).json({ error: 'github write failed', detail: 'status ' + put.status });
+  return res.status(200).json({ ok: true, hours_archived: hours.length, issued_at: JSON.parse(row).issued_at, mode: 'live-lite' });
+}
+
 module.exports = async (req, res) => {
   try {
+    const u = new URL(req.url, 'http://x');
+    if (u.searchParams.get('archive') === '1') return await captureIssue(res);
+
     const [rows, realized] = await Promise.all([readArchive(), readRealized()]);
     const now = Date.now();
 
