@@ -192,6 +192,7 @@ module.exports = async (req, res) => {
         public_url: 'https://github.com/GC-WORK11/ALive/blob/main/server/data/forecast-archive.jsonl',
       },
       graded_against: 'the upstream model\'s own analysis field — ground stations are key-gated in live-lite mode, so this grades internal consistency, not station truth',
+      horizon_caveat: 'at 1-3h the forecast and the analysis are nearly the same model state, so near-zero error there is structural, not proof of accuracy — the informative grades are 12h and beyond, where the forecast has room to be wrong',
       ladder_note: ladder,
       mode: 'live-lite',
       source: 'alive-live-lite',
