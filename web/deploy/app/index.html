@@ -19,10 +19,11 @@
 <script>
 /* loader: shared shell, then app modules, then screens in order; a missing file is skipped */
 (function () {
+  /* the screens live in ../sim/screens — the app-local overrides (screens/*.js)
+     were never written, and every load fired nine 404s for them: console noise
+     that hides real errors. an override written later goes back on this list. */
   var files = ['../sim/shell.js', '../sim/screens/home.js', '../sim/screens/map.js', '../sim/screens/search.js', '../sim/screens/compare.js',
-    '../sim/screens/nav.js', '../sim/screens/receipt.js', '../sim/screens/stays.js', '../sim/screens/hours.js', '../sim/screens/settings.js', 'store.js', 'api.js',
-    'screens/home.js', 'screens/go.js', 'screens/ride.js', 'screens/receipt.js',
-    'screens/air.js', 'screens/explore.js', 'screens/profile.js'];
+    '../sim/screens/nav.js', '../sim/screens/receipt.js', '../sim/screens/stays.js', '../sim/screens/hours.js', '../sim/screens/settings.js', 'store.js', 'api.js'];
   var left = files.length;
   function settle() { if (--left === 0 && window.SIM) window.SIM.start('home'); }
   files.forEach(function (f) {
