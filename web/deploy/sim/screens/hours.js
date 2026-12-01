@@ -288,7 +288,7 @@
       SIM.css('hours', CSS);
       const A = anchorOf(params || {});
       const uid = ++UID;
-      let dead = false, timer = 0, tries = 0, ro = null, hideT = 0, ageT = 0, src = null;
+      let dead = false, timer = 0, tries = 0, ro = null, hideT = 0, ageT = 0, src = null, gradeP = Promise.resolve(null);
       const timers = new Set();
       const defer = (fn, ms) => {
         if (reduced() || !ms) { fn(); return; }
@@ -334,7 +334,6 @@
         timer = setTimeout(load, Math.min(30000, 3000 * Math.pow(2, tries - 1)));
       }
 
-      let gradeP = Promise.resolve(null);
       function render(H, d, from, fetchedAt) {
         src = from;
         clearInterval(ageT);
