@@ -31,7 +31,7 @@ Emitted schema is exactly what build_corpus.merge_aux() consumes:
     conf        raw confidence kept for audits.
 
 Usage:
-    python3 scripts/fetch_overture.py                 # writes aux/overture-places.jsonl
+    python3 scripts/fetch_overture.py                 # writes auxiliary/overture-places.jsonl
     python3 scripts/fetch_overture.py --release 2026-09-23.1
     python3 scripts/fetch_overture.py --min-conf 0.45 --out /tmp/x.jsonl
 
@@ -51,7 +51,7 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.join(REPO, "scripts"))
 from build_corpus import EXTRACT_BBOX  # noqa: E402
 
-AUX_DIR = os.path.join(REPO, "server", "data", "corpus", "aux")
+AUX_DIR = os.path.join(REPO, "server", "data", "corpus", "auxiliary")
 OUT_PATH = os.path.join(AUX_DIR, "overture-places.jsonl.gz")
 
 RELEASE = "2026-09-23.1"
