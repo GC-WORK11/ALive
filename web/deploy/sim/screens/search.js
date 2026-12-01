@@ -317,7 +317,7 @@
       async function runSearch(q) {
         const seq = ++st.seq;
         const near = st.slot === 'to' && st.from ? st.from : O;
-        const path = `/search?q=${encodeURIComponent(q)}&lat=${near.lat.toFixed(4)}&lon=${near.lon.toFixed(4)}&limit=8`;
+        const path = `/v2/search?q=${encodeURIComponent(q)}&lat=${near.lat.toFixed(4)}&lon=${near.lon.toFixed(4)}&limit=8`;
         const j = await S.api.get(path, 9000);
         if (dead || seq !== st.seq) return;
         st.pendingQ = null;
