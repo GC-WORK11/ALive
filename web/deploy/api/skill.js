@@ -118,7 +118,20 @@ module.exports = async (req, res) => {
       }
     }
 
-    /* horizon buckets: short (0.5–6h), day (6–30h), far (30–72h) */
+    /* per-integer-hour horizons — the shape the film's honest gate consumes:
+       it looks up the exact hours-ahead of the lightest reading and compares
+       the spread against the grade at THAT horizon. sparse hours stay null. */
+    const perHour = [];
+    for (let h = 1; h <= 48; h++) {
+      const inb = pairs.filter((p) => p.horizonH >= h - 0.5 && p.horizonH < h + 0.5);
+      if (!inb.length) continue;
+      perHour.push({
+        h,
+        n: inb.length,
+        mae_ug: +(inb.reduce((s, p) => s + p.err, 0) / inb.length).toFixed(1),
+      });
+    }
+    /* day-scale summary buckets for humans reading the endpoint directly */
     const buckets = [['0-6h', 0.5, 6], ['6-24h', 6, 24], ['24-72h', 24, 72]].map(([name, lo, hi]) => {
       const inb = pairs.filter((p) => p.horizonH >= lo && p.horizonH < hi);
       return {
@@ -165,7 +178,8 @@ module.exports = async (req, res) => {
     send(res, 200, {
       status,
       n,
-      horizons: buckets,
+      horizons: perHour,
+      buckets,
       stability,
       archive: {
         rows: rows.length,
