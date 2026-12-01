@@ -84,6 +84,19 @@
     }).filter((x) => isFinite(x.day));
   }
   const idxOfH = (H, h) => H.findIndex((x) => x.h === h);
+  /* served hours are hour-of-day (9…23,0…8 across midnight) but all the chart
+     math — column width, gradient stops, window spans, the scrub hit-test —
+     needs a monotonic axis. unwrap in place: whenever the hour number drops
+     backwards past the midnight seam, keep counting up past 24. */
+  function unwrap(H) {
+    let add = 0, prev = null;
+    for (const x of H) {
+      if (prev != null && x.h + add < prev - 6) add += 24;
+      x.h += add;
+      prev = x.h;
+    }
+    return H;
+  }
   /* when the payload's field_age_s was true: its own build stamp if plausible (server caches up to
      60 s; SIM.city() up to 5 min), never later than our fetch — ages are overstated, never understated */
   function bornAt(d, fetchedAt) {
@@ -277,7 +290,7 @@
             return;
           }
         }
-        const H = d ? fromPlay(d) : [];
+        const H = d ? unwrap(fromPlay(d)) : [];
         if (d && H.length >= 2) { if (tries) { tries = 0; SIM.toast('back online'); } render(H, d, 'play', bornAt(d, t0)); return; }
         /* the 24 h read failed: say so; at the preview origin, /v2/city's next 12 h (forecast at connaught
            place) can stand in — labelled — while we keep retrying */
@@ -286,7 +299,7 @@
         if (src !== 'city') {
           const c = A.isOrigin ? await SIM.city() : null;
           if (dead) return;
-          const CH = c ? fromCity(c) : [];
+          const CH = c ? unwrap(fromCity(c)) : [];
           if (CH.length >= 3) render(CH, c, 'city', bornAt(c, Date.now()));
           else if (src == null) {
             body.innerHTML = d && !H.length
