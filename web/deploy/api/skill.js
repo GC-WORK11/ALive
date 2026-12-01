@@ -184,6 +184,11 @@ module.exports = async (req, res) => {
       archive: {
         rows: rows.length,
         first_issue: firstIssue,
+        latest_issue: rows.length ? rows[rows.length - 1].issued_at : null,
+        latest_issue_age_h: rows.length ? +((now - Date.parse(rows[rows.length - 1].issued_at)) / 3600e3).toFixed(1) : null,
+        freshness_note: rows.length && (now - Date.parse(rows[rows.length - 1].issued_at)) > 8 * 3600e3
+          ? 'the archive is stale — the capture credential is owner-renewal-gated; grades below cover only the hours before the gap'
+          : null,
         public_url: 'https://github.com/GC-WORK11/ALive/blob/main/server/data/forecast-archive.jsonl',
       },
       graded_against: 'the upstream model\'s own analysis field — ground stations are key-gated in live-lite mode, so this grades internal consistency, not station truth',
