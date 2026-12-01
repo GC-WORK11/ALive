@@ -49,5 +49,11 @@
       "source": "/v2/skill",
       "destination": "/api/skill"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/skill-archive",
+      "schedule": "0 */6 * * *"
+    }
   ]
 }
