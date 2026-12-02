@@ -172,6 +172,7 @@
     </div>
     <div class="stg-hair"></div>
     <div class="stg-row">${ico('wind', 20)}<span class="stg-mid"><span class="stg-hint" style="margin:0;color:var(--ink2)">${T.sources}</span></span></div>
+    <a class="stg-row" href="https://github.com/GC-WORK11/ALive" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">${ico('info', 20)}<span class="stg-mid"><span class="stg-hint" style="margin:0;color:var(--ink2)">source — github.com/GC-WORK11/ALive</span></span></a>
   </div>
   <p class="stg-foot">Alive · the preview keeps nothing — close it and it's gone</p>
 </div>`;
