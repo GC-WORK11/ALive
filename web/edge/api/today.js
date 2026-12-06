@@ -21,6 +21,10 @@ module.exports = async (req, res) => {
         if (h >= 0 && h < 24 && vals[i] != null) hours[h] = +(+vals[i]).toFixed(1);
       }
     });
+    const published = hours.filter((v) => v != null).length;
+    // when the model has not published today yet (post-midnight rollover), an all-null
+    // curve must not be pinned at the edge for 30 min — revalidate within a minute.
+    const cacheS = published === 0 ? 60 : 1800;
     send(res, 200, {
       month: nowIst.getUTCMonth() + 1,
       hour_now_ist: nowIst.getUTCHours(),
@@ -29,7 +33,7 @@ module.exports = async (req, res) => {
       mode: 'live-lite',
       live_lite_note: 'modelled hourly curve for today, not a climatology — nulls are hours the model has not published',
       generated_at: new Date().toISOString(),
-    }, 1800);
+    }, cacheS);
   } catch (e) {
     send(res, 500, { error: 'internal', detail: String((e && e.message) || e), mode: 'live-lite' }, 0);
   }
